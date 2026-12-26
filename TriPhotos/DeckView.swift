@@ -9,7 +9,7 @@ struct DeckView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let deck: DeckModel
-    @State private var offset = CGSize.zero
+    @State private var offset = DeckView.initialOffset
     @State private var isLeaving = false
     @State private var soundOn = false
     @State private var showsTrash = false
@@ -34,6 +34,15 @@ struct DeckView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: deck.position)
         .onChange(of: app.items) { deck.removeMissing(existing: Set(app.items.map(\.id))) }
         .sheet(isPresented: $showsTrash) { ReviewView() }
+    }
+
+    /// Pour photographier le geste en cours pendant les tests : `-decalage -120`.
+    private static var initialOffset: CGSize {
+        #if DEBUG
+        CGSize(width: UserDefaults.standard.double(forKey: "decalage"), height: 0)
+        #else
+        .zero
+        #endif
     }
 
     // MARK: Haut

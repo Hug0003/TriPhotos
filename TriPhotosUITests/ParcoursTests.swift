@@ -9,7 +9,6 @@ final class ParcoursTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        XCUIDevice.shared.appearance = .light
     }
 
     func testTrierPuisSupprimer() {
@@ -53,14 +52,12 @@ final class ParcoursTests: XCTestCase {
         }
         XCTAssertFalse(app.buttons["vignette-\(second)"].exists)
         capture("3-corbeille-clair")
-        XCUIDevice.shared.appearance = .dark
-        capture("4-corbeille-sombre")
         app.buttons["recuperer-\(fourth)"].tap()
         XCTAssertTrue(app.buttons["vignette-\(fourth)"].waitForNonExistence(timeout: 10))
 
         // Un refus ne supprime rien.
         app.buttons["supprimer-tout"].tap()
-        answerSystemAlert(["Ne pas autoriser", "Don’t Allow", "Don't Allow", "Annuler", "Cancel"], name: "5-confirmation-ios")
+        answerSystemAlert(["Ne pas autoriser", "Don’t Allow", "Don't Allow", "Annuler", "Cancel"], name: "4-confirmation-ios")
         XCTAssertTrue(app.buttons["supprimer-tout"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["vignette-\(first)"].exists)
         XCTAssertTrue(app.buttons["vignette-\(third)"].exists)
@@ -69,13 +66,13 @@ final class ParcoursTests: XCTestCase {
         app.buttons["supprimer-tout"].tap()
         answerSystemAlert(["Supprimer", "Delete"], name: nil)
         XCTAssertTrue(app.alerts.buttons["OK"].waitForExistence(timeout: 20))
-        capture("6-supprime")
+        capture("5-supprime")
         app.alerts.buttons["OK"].tap()
         app.buttons["fermer-corbeille"].tap()
 
         // On repart de zéro et on relit toute la galerie : seuls les deux bons éléments ont disparu.
         XCTAssertTrue(app.buttons["options"].waitForExistence(timeout: 10))
-        capture("7-accueil-sombre")
+        capture("6-accueil-progression")
         app.buttons["options"].tap()
         app.buttons["Recommencer le tri"].firstMatch.tap()
         app.buttons["Tout remettre à trier"].firstMatch.tap()
@@ -83,18 +80,44 @@ final class ParcoursTests: XCTestCase {
         XCTAssertEqual(remainingOnHome(), total - 2)
         sortAll.tap()
         var seen = [topCard()]
-        capture("8-tri-sombre")
+        capture("7-tri-photo")
         while seen.count < total - 2 {
             app.buttons["garder"].tap()
             seen.append(topCard(after: seen[seen.count - 1]))
         }
         app.buttons["garder"].tap()
         XCTAssertTrue(app.buttons["terminer"].waitForExistence(timeout: 10))
-        capture("9-fini-sombre")
+        capture("8-fini")
         XCTAssertEqual(Set(seen).count, total - 2)
         XCTAssertFalse(seen.contains(first))
         XCTAssertFalse(seen.contains(third))
         for id in [second, fourth, fifth] { XCTAssertTrue(seen.contains(id)) }
+    }
+
+    /// Lancé à part, une fois le simulateur passé en sombre. Vérifie aussi l'aspect du geste.
+    func testThemeSombre() {
+        for (index, shift) in ["-120", "120"].enumerated() {
+            app.launchArguments = ["-decalage", shift]
+            app.launch()
+            authorizeIfNeeded()
+            let sortAll = app.buttons["tout-trier"]
+            if sortAll.waitForExistence(timeout: 30), !sortAll.isEnabled {
+                app.buttons["options"].tap()
+                app.buttons["Recommencer le tri"].firstMatch.tap()
+                app.buttons["Tout remettre à trier"].firstMatch.tap()
+            }
+            if index == 0 { capture("s1-accueil") }
+            sortAll.tap()
+            _ = topCard()
+            capture(index == 0 ? "s2-geste-supprimer" : "s3-geste-garder")
+        }
+        let first = topCard()
+        app.buttons["supprimer"].tap()
+        _ = topCard(after: first)
+        capture("s4-tri")
+        app.buttons["corbeille-tri"].tap()
+        XCTAssertTrue(app.buttons["vignette-\(first)"].waitForExistence(timeout: 10))
+        capture("s5-corbeille")
     }
 
     // MARK: Outils

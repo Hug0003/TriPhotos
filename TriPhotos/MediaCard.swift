@@ -18,23 +18,22 @@ struct MediaCard: View {
             }
         }
         .overlay(alignment: .bottom) {
-            HStack(spacing: 8) {
-                Text(Self.dateText(asset?.creationDate))
-                if asset?.isFavorite == true {
-                    Image(systemName: "heart.fill").accessibilityLabel("Favori")
+            HStack {
+                HStack(spacing: 6) {
+                    Text(Self.dateText(asset?.creationDate))
+                    if asset?.isFavorite == true { Image(systemName: "heart.fill") }
                 }
-                Spacer(minLength: 0)
+                .modifier(Caption())
+                Spacer(minLength: 8)
                 if item.isVideo {
-                    Text(Wording.duration(asset?.duration ?? 0)).monospacedDigit()
-                    Image(systemName: soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    HStack(spacing: 6) {
+                        Text(Wording.duration(asset?.duration ?? 0)).monospacedDigit()
+                        Image(systemName: soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    }
+                    .modifier(Caption())
                 }
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.top, 36)
-            .padding(.bottom, 14)
-            .background(LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom))
+            .padding(12)
         }
         .clipShape(.rect(cornerRadius: 24))
         .contentShape(.rect(cornerRadius: 24))
@@ -48,6 +47,18 @@ struct MediaCard: View {
     private static func dateText(_ date: Date?) -> String {
         guard let date else { return "Sans date" }
         return date.formatted(.dateTime.day().month(.wide).year().locale(Wording.locale))
+    }
+}
+
+/// Pastille lisible sur n'importe quelle photo.
+private struct Caption: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(.black.opacity(0.6), in: .capsule)
     }
 }
 

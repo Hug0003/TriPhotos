@@ -9,7 +9,6 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
   TriPhotos:
@@ -22,6 +21,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.triphotos.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
     info:
       path: TriPhotos/Info.plist
       properties:
