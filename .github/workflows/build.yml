@@ -51,7 +51,8 @@ jobs:
       # À part : Homebrew échoue si le simulateur démarre en même temps.
       - run: brew install xcodegen && xcodegen generate
 
-      - name: Démarrer le simulateur et compiler les tests
+      # L'un après l'autre : un simulateur surchargé devient instable.
+      - name: Compiler les tests puis démarrer le simulateur
         timeout-minutes: 15
         run: |
           mkdir -p build/rapport
@@ -61,14 +62,13 @@ jobs:
                     for d in ds if d["name"] == "iPhone 17"]
           print(phones[-1]["udid"])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$UDID" -b > build/rapport/simulateur.log & BOOT=$!
           xcodebuild build-for-testing -project TriPhotos.xcodeproj -scheme TriPhotos \
             -destination "id=$UDID" -derivedDataPath build/tests CODE_SIGN_IDENTITY=- \
             2>&1 | tee build/rapport/compilation.log
-          wait $BOOT
+          xcrun simctl bootstatus "$UDID" -b > build/rapport/simulateur.log
 
       - name: Ajouter des photos et une vidéo de test
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           # Python envoie l'interruption : bash la fait ignorer aux commandes lancées avec &.
           python3 -c '
@@ -77,7 +77,13 @@ jobs:
           time.sleep(8)
           p.send_signal(signal.SIGINT)
           p.wait(60)' "$UDID"
-          xcrun simctl addmedia "$UDID" TestMedia/*.jpg build/video.mp4
+          for media in TestMedia/*.jpg build/video.mp4; do
+            for essai in 1 2 3; do
+              xcrun simctl addmedia "$UDID" "$media" && break
+              [ $essai -lt 3 ] || exit 1
+              sleep 10
+            done
+          done
 
       - name: Tester la logique et le parcours complet
         run: |
