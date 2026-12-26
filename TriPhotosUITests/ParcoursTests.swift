@@ -24,6 +24,7 @@ final class ParcoursTests: XCTestCase {
         sortAll.tap()
         let first = topCard()
         capture("2-tri-clair")
+        checkVideoPlays(first)
         card(first).swipeLeft()
         let second = topCard(after: first)
         card(second).swipeRight()
@@ -121,6 +122,21 @@ final class ParcoursTests: XCTestCase {
     }
 
     // MARK: Outils
+
+    /// La vidéo de test est l'élément le plus récent, donc la première carte. Son image doit bouger.
+    private func checkVideoPlays(_ id: String) {
+        XCTAssertTrue(card(id).label.hasPrefix("Vidéo"), "La première carte devrait être la vidéo")
+        let start = card(id).screenshot().pngRepresentation
+        let limit = Date().addingTimeInterval(15)
+        while Date() < limit {
+            usleep(700_000)
+            let a = card(id).screenshot().pngRepresentation
+            usleep(700_000)
+            let b = card(id).screenshot().pngRepresentation
+            if a != start, b != a { return }
+        }
+        XCTFail("La vidéo ne se lance pas")
+    }
 
     private var cards: XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'carte-'"))

@@ -70,14 +70,8 @@ jobs:
       - name: Ajouter des photos et une vidéo de test
         timeout-minutes: 10
         run: |
-          # Python envoie l'interruption : bash la fait ignorer aux commandes lancées avec &.
-          python3 -c '
-          import signal, subprocess, sys, time
-          p = subprocess.Popen(["xcrun", "simctl", "io", sys.argv[1], "recordVideo", "--codec", "h264", "build/video.mp4"])
-          time.sleep(8)
-          p.send_signal(signal.SIGINT)
-          p.wait(60)' "$UDID"
-          for media in TestMedia/*.jpg build/video.mp4; do
+          for media in TestMedia/*; do
+            echo "$media"
             for essai in 1 2 3; do
               xcrun simctl addmedia "$UDID" "$media" && break
               [ $essai -lt 3 ] || exit 1
